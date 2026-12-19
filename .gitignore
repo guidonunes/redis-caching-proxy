@@ -4,3 +4,20 @@
 /docs/DECISIONS.md
 /docs/PROJECT.md
 /docs/ROADMAP.md
+
+# Maven and IDE build output
+/target/
+/out/
+
+# IntelliJ IDEA
+/.idea/
+*.iml
+
+# Local logs
+/logs/
+*.log
+
+# Local environment files
+.env
+.env.*
+!.env.example
