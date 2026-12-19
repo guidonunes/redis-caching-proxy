@@ -1,0 +1,13 @@
+services:
+  redis:
+    image: redis:8.8.6-trixie
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --raw PING | grep -qx PONG"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
