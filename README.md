@@ -4,7 +4,7 @@ A lightweight HTTP reverse proxy built in plain Java 21 with Redis-backed respon
 
 The project explores HTTP forwarding, caching semantics, connection reuse, concurrency, resilience and measurable application performance. It is a learning-oriented infrastructure project, not a general-purpose production gateway.
 
-**Status:** documentation and design only. Implementation begins when the developer explicitly starts Phase 1. The commands below describe the intended interface, not an existing executable.
+The Java 21 Maven scaffold, first unit test, and local Redis service are in place. The proxy commands below describe the planned CLI.
 
 ## Planned usage
 
@@ -27,15 +27,30 @@ Planned flags: `--origin`, `--port` (3000), `--bind` (127.0.0.1), `--ttl` (60 se
 
 ## Stack and prerequisites
 
-- JDK 21; Maven Wrapper (created during Phase 1; initial Maven installation or equivalent wrapper bootstrapping).
+- JDK 21 and the included Maven Wrapper.
 - Picocli, JDK HttpServer and HttpClient, Jackson, Redis and Jedis.
-- Docker Engine and Docker Compose v2.
+- Docker Engine and the Docker Compose plugin (v2 or v5).
 - JUnit 5, WireMock, Testcontainers, Git and GitHub Actions.
 - curl and a shell; a reproducible load generator will be selected for Phase 12.
 
-After setup is complete, `./mvnw test` runs unit tests and `./mvnw verify` runs the full suite with Docker. Planned distributable: executable Java 21 JAR with bundled dependencies, a CLI launcher, and a container image; exact usage will be recorded when verified.
+`./mvnw test` runs the unit tests. `./mvnw verify` runs the Maven verification lifecycle. The Redis integration tests will require Docker when they are added. The planned distribution includes an executable Java 21 JAR with bundled dependencies, a CLI launcher, and a container image.
+
+## Local Redis lab
+
+The [Compose file](compose.yml) defines a `redis` service pinned to `redis:8.8.6-trixie`. It publishes TCP port `6379` on `127.0.0.1`.
+
+From the project root, start the service and check that Redis responds with `PONG`.
+
+```sh
+docker compose up -d --wait --wait-timeout 45 redis
+docker compose exec -T redis redis-cli PING
+```
+
+The cache is disposable. Scheduled snapshots and append-only persistence are disabled, and `/data` uses temporary storage. `docker compose stop redis` stops the service and discards cached keys. `docker compose down` removes the project's container and network.
 
 ## Documentation
+
+These files are part of the local guided-development workspace.
 
 | Document | Purpose |
 |---|---|
@@ -47,8 +62,4 @@ After setup is complete, `./mvnw test` runs unit tests and `./mvnw verify` runs 
 
 ## Start guided development
 
-Open the project directory in a terminal/Codex session. Extract this documentation bundle into the repository root, then give the tutor this prompt:
-
-> Read AGENTS.md, docs/PROJECT.md, docs/ARCHITECTURE.md, docs/ROADMAP.md and docs/DECISIONS.md. Start Phase 1. List its substep titles and teach Step 1.1 only. Do not write files, run commands or proceed without my confirmation.
-
-No application code is included in this starting bundle.
+Open the project directory in a terminal or Codex session. Resume at the first unfinished step in the local roadmap and follow the workflow in `AGENTS.md`.
