@@ -1,7 +1,10 @@
 package com.guidonunes.cachingproxy;
 
+import redis.clients.jedis.ConnectionPoolConfig;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.RedisClient;
+
+import java.time.Duration;
 
 public class RedisPing {
 
@@ -11,9 +14,15 @@ public class RedisPing {
                 .socketTimeoutMillis(500)
                 .build();
 
+        ConnectionPoolConfig poolConfig = new ConnectionPoolConfig();
+        poolConfig.setMaxTotal(2);
+        poolConfig.setBlockWhenExhausted(true);
+        poolConfig.setMaxWait(Duration.ofMillis(250));
+
         try (RedisClient client = RedisClient.builder()
                 .hostAndPort("127.0.0.1", 6379)
                 .clientConfig(clientConfig)
+                .poolConfig(poolConfig)
                 .build()) {
             System.out.println(client.ping());
             long createdAfterFirstPing = client.getPool().getCreatedCount();
