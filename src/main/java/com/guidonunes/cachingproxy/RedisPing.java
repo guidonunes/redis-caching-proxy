@@ -15,8 +15,16 @@ public class RedisPing {
                 .hostAndPort("127.0.0.1", 6379)
                 .clientConfig(clientConfig)
                 .build()) {
-            String reply = client.ping();
-            System.out.println(reply);
+            System.out.println(client.ping());
+            long createdAfterFirstPing = client.getPool().getCreatedCount();
+
+            System.out.println(client.ping());
+            long createdAfterSecondPing = client.getPool().getCreatedCount();
+
+            System.out.printf("Connections created after each PING = %d, %d%n",
+                    createdAfterFirstPing, createdAfterSecondPing);
+            System.out.printf("Active = %d, idle = %d%n",
+                    client.getPool().getNumActive(), client.getPool().getNumIdle());
         }
     }
 }
