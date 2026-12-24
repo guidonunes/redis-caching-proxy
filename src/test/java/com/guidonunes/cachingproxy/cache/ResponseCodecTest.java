@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class ResponseCodecTest {
     @Test
@@ -31,5 +31,25 @@ public class ResponseCodecTest {
 
         assertEquals(original, decoded);
     }
+
+    @Test
+    void rejectsUnsupportedSchemaVersion() {
+        var codec = new ResponseCodec();
+        String json = """
+            {
+              "schemaVersion": 2,
+              "status": 200,
+              "headers": {"content-type": ["application/octet-stream"]},
+              "body": "AAEC",
+              "correctedInitialAge": "PT0S",
+              "receivedAt": "2026-05-27T12:00:00Z",
+              "freshnessDeadline": "2026-05-27T12:01:00Z"
+            }
+            """;
+
+        var error = assertThrows(JsonProcessingException.class, () -> codec.decode(json));
+        assertInstanceOf(IllegalArgumentException.class, error.getCause());
+    }
+
 }
 

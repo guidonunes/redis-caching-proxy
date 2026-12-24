@@ -16,6 +16,9 @@ public record ResponseSnapshot (
     public static final int CURRENT_SCHEMA_VERSION = 1;
 
     public ResponseSnapshot {
+        if (schemaVersion != CURRENT_SCHEMA_VERSION) {
+            throw new IllegalArgumentException("Unsupported snapshot schema version: " + schemaVersion);
+        }
         Map<String, List<String>> copiedHeaders = new LinkedHashMap<>();
         headers.forEach((name, values) -> copiedHeaders.put(name, List.copyOf(values)));
         headers = Collections.unmodifiableMap(copiedHeaders);
