@@ -1,0 +1,35 @@
+package com.guidonunes.cachingproxy.cache;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.guidonunes.cachingproxy.model.ResponseSnapshot;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+public class ResponseCodecTest {
+    @Test
+    void roundTripResponseSnapshot() throws JsonProcessingException {
+        var codec = new ResponseCodec();
+        var receivedAt = Instant.parse("2026-05-27T12:00:00Z");
+        var original = new ResponseSnapshot(
+                ResponseSnapshot.CURRENT_SCHEMA_VERSION,
+                200,
+                Map.of("cache-control", List.of("public, max-age=60", "must-revalidate")),
+                new byte[] {0, 1, 2},
+                Duration.ZERO,
+                receivedAt,
+                receivedAt.plusSeconds(60)
+        );
+
+        String json = codec.encode(original);
+        ResponseSnapshot decoded = codec.decode(json);
+
+        assertEquals(original, decoded);
+    }
+}
+
