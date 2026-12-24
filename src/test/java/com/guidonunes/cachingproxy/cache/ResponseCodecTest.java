@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
@@ -74,6 +75,33 @@ public class ResponseCodecTest {
             """.formatted(status, age, deadline);
 
         var error = assertThrows(JsonProcessingException.class, () -> codec.decode(json));
+        assertInstanceOf(IllegalArgumentException.class, error.getCause());
+    }
+
+    @Test
+    void enforcesDecodedBodySizeLimit() throws JsonProcessingException {
+        var codec = new ResponseCodec();
+        var base64 = Base64.getEncoder();
+        int limit = 2 * 1024 * 1024;
+        String json = """
+            {
+              "schemaVersion": 1,
+              "status": 200,
+              "headers": {"content-type": ["application/octet-stream"]},
+              "body": "%s",
+              "correctedInitialAge": "PT0S",
+              "receivedAt": "2026-05-27T12:00:00Z",
+              "freshnessDeadline": "2026-05-27T12:01:00Z"
+            }
+            """;
+
+        byte[] atLimit = new byte[limit];
+        atLimit[limit - 1] = (byte) 0xFF;
+        var decoded = codec.decode(json.formatted(base64.encodeToString(atLimit)));
+        assertArrayEquals(atLimit, decoded.body());
+
+        String oversized = json.formatted(base64.encodeToString(new byte[limit + 1]));
+        var error = assertThrows(JsonProcessingException.class, () -> codec.decode(oversized));
         assertInstanceOf(IllegalArgumentException.class, error.getCause());
     }
 
