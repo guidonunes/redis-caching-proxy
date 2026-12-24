@@ -19,6 +19,16 @@ public record ResponseSnapshot (
         if (schemaVersion != CURRENT_SCHEMA_VERSION) {
             throw new IllegalArgumentException("Unsupported snapshot schema version: " + schemaVersion);
         }
+        if (status != 200) {
+            throw new IllegalArgumentException("Cached response status must be 200");
+        }
+        if (correctedInitialAge == null || correctedInitialAge.isNegative()) {
+            throw new IllegalArgumentException("Corrected initial age must be present and nonnegative");
+        }
+        if (receivedAt == null || freshnessDeadline == null
+                || !freshnessDeadline.isAfter(receivedAt)) {
+            throw new IllegalArgumentException("Freshness deadline must be after receipt time");
+        }
         Map<String, List<String>> copiedHeaders = new LinkedHashMap<>();
         headers.forEach((name, values) -> copiedHeaders.put(name, List.copyOf(values)));
         headers = Collections.unmodifiableMap(copiedHeaders);

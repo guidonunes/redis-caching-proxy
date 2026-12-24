@@ -3,6 +3,8 @@ package com.guidonunes.cachingproxy.cache;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.guidonunes.cachingproxy.model.ResponseSnapshot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -46,6 +48,30 @@ public class ResponseCodecTest {
               "freshnessDeadline": "2026-05-27T12:01:00Z"
             }
             """;
+
+        var error = assertThrows(JsonProcessingException.class, () -> codec.decode(json));
+        assertInstanceOf(IllegalArgumentException.class, error.getCause());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "404, PT0S, 2026-05-27T12:01:00Z",
+            "200, -PT1S, 2026-05-27T12:01:00Z",
+            "200, PT0S, 2026-05-27T12:00:00Z"
+    })
+    void rejectsInvalidSnapshotMetadata(int status, String age, String deadline) {
+        var codec = new ResponseCodec();
+        String json = """
+            {
+              "schemaVersion": 1,
+              "status": %d,
+              "headers": {"content-type": ["application/octet-stream"]},
+              "body": "AAEC",
+              "correctedInitialAge": "%s",
+              "receivedAt": "2026-05-27T12:00:00Z",
+              "freshnessDeadline": "%s"
+            }
+            """.formatted(status, age, deadline);
 
         var error = assertThrows(JsonProcessingException.class, () -> codec.decode(json));
         assertInstanceOf(IllegalArgumentException.class, error.getCause());
