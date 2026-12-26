@@ -140,5 +140,31 @@ public class ResponseCodecTest {
         assertThrows(IllegalArgumentException.class, () -> codec.encode(oversized));
     }
 
+    @Test
+    void rejectsMalformedSnapshotJson() throws JsonProcessingException {
+        var codec = new ResponseCodec();
+        String json = """
+                {
+                "schemaVersion": 1,
+                "status": 200,
+                "headers": {},
+                "body": "AAEC",
+                "correctedInitialAge": "PT0S",
+                "receivedAt": "2026-05-27T12:00:00Z",
+                "freshnessDeadline": "2026-05-27T12:01:00Z"
+                }
+                """;
+        assertEquals(1, codec.decode(json).schemaVersion());
+        assertThrows(IllegalArgumentException.class, () -> codec.decode("null"));
+        assertThrows(JsonProcessingException.class, () -> codec.decode(json + "{}"));
+        assertThrows(JsonProcessingException.class, () -> codec.decode(
+                json.replace("\"schemaVersion\": 1", "\"schemaVersion\": 1, \"schemaVersion\": 1")));
+        assertThrows(JsonProcessingException.class, () -> codec.decode(
+                json.replace("\"schemaVersion\": 1", "\"schemaVersion\": \"1\"")));
+        assertThrows(JsonProcessingException.class, () -> codec.decode(
+                json.replace("\"schemaVersion\": 1", "\"schemaVersion\": 1.5")));
+
+    }
+
 }
 
