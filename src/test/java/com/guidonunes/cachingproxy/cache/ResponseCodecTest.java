@@ -12,6 +12,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class ResponseCodecTest {
@@ -103,6 +104,40 @@ public class ResponseCodecTest {
         String oversized = json.formatted(base64.encodeToString(new byte[limit + 1]));
         var error = assertThrows(JsonProcessingException.class, () -> codec.decode(oversized));
         assertInstanceOf(IllegalArgumentException.class, error.getCause());
+    }
+
+    @Test
+    void enforcesEncodedSnapshotSizeLimit() throws JsonProcessingException {
+        var codec = new ResponseCodec();
+        var receivedAt = Instant.EPOCH;
+        int limit = 3 * 1024 * 1024;
+
+        var original = new ResponseSnapshot(
+                ResponseSnapshot.CURRENT_SCHEMA_VERSION,
+                200,
+                Map.of("x-example", List.of("é")),
+                new byte[0],
+                Duration.ZERO,
+                receivedAt,
+                receivedAt.plusSeconds(60)
+        );
+
+        String json = codec.encode(original);
+        String atLimit = json + " ".repeat(limit - json.getBytes(UTF_8).length);
+        assertEquals(original, codec.decode(atLimit));
+        assertThrows(IllegalArgumentException.class, () -> codec.decode(atLimit + " "));
+
+        var oversized = new ResponseSnapshot(
+                ResponseSnapshot.CURRENT_SCHEMA_VERSION,
+                200,
+                Map.of("x-example", List.of("é".repeat(2 * 1024 * 1024))),
+                new byte[0],
+                Duration.ZERO,
+                receivedAt,
+                receivedAt.plusSeconds(60)
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> codec.encode(oversized));
     }
 
 }
