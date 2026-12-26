@@ -22,7 +22,7 @@ class RedisResponseCacheIT {
             DockerImageName.parse("redis:8.8.6-trixie");
 
     @Test
-    void roundTripsSnapshotWithPositiveTtl() {
+    void roundTripsSnapshotWithPositiveTtl() throws InterruptedException {
         try (GenericContainer<?> redis = new GenericContainer<>(REDIS_IMAGE)
                 .withExposedPorts(REDIS_PORT)
                 .withStartupTimeout(Duration.ofSeconds(30))) {
@@ -62,6 +62,22 @@ class RedisResponseCacheIT {
                 ResponseCache.Hit hit = assertInstanceOf(ResponseCache.Hit.class, cache.lookup(key));
                 assertEquals(original, hit.snapshot());
 
+                String expiringKey = "caching-proxy:lab:it:expiration";
+                assertTrue(cache.put(expiringKey, original, 3), "Redis should confirm the short-lived write");
+                assertInstanceOf(ResponseCache.Hit.class, cache.lookup(expiringKey));
+
+                long waitStarted = System.nanoTime();
+                long maxWaitNanos = Duration.ofSeconds(8).toNanos();
+                ResponseCache.LookupResult result = cache.lookup(expiringKey);
+
+                while (result instanceof ResponseCache.Hit
+                        && System.nanoTime() - waitStarted < maxWaitNanos) {
+                    Thread.sleep(50);
+                    result = cache.lookup(expiringKey);
+                }
+
+                assertInstanceOf(ResponseCache.Absent.class, result);
+                assertEquals(-2L, client.ttl(expiringKey), "The expired key should be gone from Redis");
             }
         }
     }
