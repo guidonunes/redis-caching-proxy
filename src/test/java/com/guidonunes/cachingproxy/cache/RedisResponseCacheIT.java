@@ -5,6 +5,12 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.utility.DockerImageName;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.RedisClient;
+import com.guidonunes.cachingproxy.model.ResponseSnapshot;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 
@@ -16,7 +22,7 @@ class RedisResponseCacheIT {
             DockerImageName.parse("redis:8.8.6-trixie");
 
     @Test
-    void connectsToRedisOnMappedPort() {
+    void roundTripsSnapshotWithPositiveTtl() {
         try (GenericContainer<?> redis = new GenericContainer<>(REDIS_IMAGE)
                 .withExposedPorts(REDIS_PORT)
                 .withStartupTimeout(Duration.ofSeconds(30))) {
@@ -31,7 +37,31 @@ class RedisResponseCacheIT {
                     .hostAndPort(redis.getHost(), redis.getMappedPort(REDIS_PORT))
                     .clientConfig(clientConfig)
                     .build()) {
-                assertEquals("PONG", client.ping());
+                ResponseCache cache = new RedisResponseCache(client, new ResponseCodec());
+                String key = "caching-proxy:lab:it:round-trip";
+                long ttlSeconds = 60;
+                Instant receivedAt = Instant.now();
+
+                ResponseSnapshot original = new ResponseSnapshot(
+                        ResponseSnapshot.CURRENT_SCHEMA_VERSION,
+                        200,
+                        Map.of("cache-control", List.of("public, max-age=60", "must-revalidate")),
+                        new byte[] {0, 1, (byte) 0xFF},
+                        Duration.ZERO,
+                        receivedAt,
+                        receivedAt.plusSeconds(ttlSeconds)
+                );
+
+                assertInstanceOf(ResponseCache.Absent.class, cache.lookup(key));
+                assertTrue(cache.put(key, original, ttlSeconds), "Redis should confirm the write");
+
+                long remainingSeconds = client.ttl(key);
+                assertTrue(remainingSeconds > 0 && remainingSeconds <= ttlSeconds,
+                        () -> "Expected a positive TTL of at most 60 seconds, got " + remainingSeconds);
+
+                ResponseCache.Hit hit = assertInstanceOf(ResponseCache.Hit.class, cache.lookup(key));
+                assertEquals(original, hit.snapshot());
+
             }
         }
     }
