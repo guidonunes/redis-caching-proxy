@@ -2,6 +2,7 @@ package com.guidonunes.cachingproxy.cli;
 
 import com.guidonunes.cachingproxy.config.Origin;
 import com.guidonunes.cachingproxy.config.ProxyConfig;
+import com.guidonunes.cachingproxy.config.RedisEndpoint;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -20,24 +21,33 @@ public class ProxyCommandTest {
     @Test
     void usesDefaultsWhenOptionsAreOmitted() {
         ProxyCommand command = new ProxyCommand();
-        new CommandLine(command).parseArgs("--origin",  ORIGIN_URL);
+        new CommandLine(command).parseArgs("--origin", ORIGIN_URL);
 
-        assertEquals(new ProxyConfig(3000, 60, ORIGIN), command.toConfig());
+        assertEquals(
+                new ProxyConfig(3000, 60, ORIGIN, new RedisEndpoint("localhost", 6379)),
+                command.toConfig());
     }
 
     @Test
-    void usesExplicitPortAndTtl() {
+    void usesExplicitPortTtlAndRedisEndpoint() {
         ProxyCommand command = new ProxyCommand();
-        new CommandLine(command).parseArgs("--port", "8080","--ttl","120", "--origin", ORIGIN_URL);
+        new CommandLine(command).parseArgs(
+                "--origin", ORIGIN_URL,
+                "--port", "8080", "--ttl", "120",
+                "--redis-host", "cache.example", "--redis-port", "6380");
 
-        assertEquals(new ProxyConfig(8080, 120, ORIGIN), command.toConfig());
+        assertEquals(
+                new ProxyConfig(8080, 120, ORIGIN, new RedisEndpoint("cache.example", 6380)),
+                command.toConfig());
     }
 
     @ParameterizedTest
     @CsvSource({
             "--port, 65536, Port must be between",
             "--ttl, 0, TTL must be between",
-            "--ttl, abc, --ttl"
+            "--ttl, abc, --ttl",
+            "--redis-host, localhost:6380, Redis host must be a hostname or IP address",
+            "--redis-port, 65536, Redis port must be between"
     })
     void reportsInvalidOptions(String option, String value, String expectedError) {
         StringWriter errors = new StringWriter();
