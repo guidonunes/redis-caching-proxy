@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 
 import java.time.Duration;
 
@@ -94,6 +96,39 @@ class RedisResponseCacheIT {
             }
         }
     }
+
+    @Test
+    void reportsReadAndWriteFailuresWhenRedisStops() {
+        try (GenericContainer<?> redis = newRedisContainer()) {
+            redis.start();
+
+            try (RedisClient client = newRedisClient(redis)) {
+                ResponseCache cache = new RedisResponseCache(client, new ResponseCodec());
+                String key = "caching-proxy:lab:it:outage";
+                Instant receivedAt = Instant.now();
+
+                ResponseSnapshot snapshot = new ResponseSnapshot(
+                        ResponseSnapshot.CURRENT_SCHEMA_VERSION,
+                        200,
+                        Map.of("cache-control", List.of("public, max-age=60")),
+                        new byte[] {1, 2, 3},
+                        Duration.ZERO,
+                        receivedAt,
+                        receivedAt.plusSeconds(60)
+                );
+
+                assertInstanceOf(ResponseCache.Absent.class, cache.lookup(key));
+                assertTrue(cache.put(key, snapshot, 60));
+                assertInstanceOf(ResponseCache.Hit.class, cache.lookup(key));
+
+                redis.stop();
+
+                assertInstanceOf(ResponseCache.LookupError.class, cache.lookup(key));
+                assertFalse(cache.put(key, snapshot, 60));
+            }
+        }
+    }
+
 
     private static GenericContainer<?> newRedisContainer() {
         return new GenericContainer<>(REDIS_IMAGE)
