@@ -2,6 +2,7 @@ package com.guidonunes.cachingproxy.cli;
 
 import com.guidonunes.cachingproxy.config.Origin;
 import com.guidonunes.cachingproxy.config.ProxyConfig;
+import com.guidonunes.cachingproxy.config.RedisEndpoint;
 import picocli.CommandLine;
 import picocli.CommandLine.Spec;
 import picocli.CommandLine.Model.CommandSpec;
@@ -27,6 +28,14 @@ public final class ProxyCommand implements Runnable {
             description = "Upstream HTTP(S) origin URL. Required for server mode.")
     private String originUrl;
 
+    @Option(names = "--redis-host", paramLabel = "HOST", defaultValue = "localhost",
+            description = "Redis hostname or IP address. Default ${DEFAULT-VALUE}.")
+    private String redisHost;
+
+    @Option(names = "--redis-port", paramLabel = "N", defaultValue = "6379",
+            description = "Redis port. Default ${DEFAULT-VALUE}.")
+    private int redisPort;
+
     @Spec
     private CommandSpec spec;
 
@@ -41,6 +50,8 @@ public final class ProxyCommand implements Runnable {
     }
 
     ProxyConfig toConfig() {
-        return new ProxyConfig(port, ttlSeconds, Origin.parse(originUrl));
+        Origin origin = Origin.parse(originUrl);
+        RedisEndpoint redisEndpoint = new RedisEndpoint(redisHost, redisPort);
+        return new ProxyConfig(port, ttlSeconds, origin, redisEndpoint);
     }
 }

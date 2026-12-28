@@ -3,7 +3,8 @@ package com.guidonunes.cachingproxy.config;
 public record ProxyConfig (
         int port,
         int ttlSeconds,
-        Origin origin
+        Origin origin,
+        RedisEndpoint redisEndpoint
 ) {
     private static final int MAX_PORT = 65_535;
     private static final int MAX_TTL_SECONDS = 86_400;
@@ -18,6 +19,9 @@ public record ProxyConfig (
         }
         if (origin == null) {
             throw new IllegalArgumentException("Origin must be set");
+        }
+        if (redisEndpoint == null) {
+            throw new IllegalArgumentException("Redis endpoint is required");
         }
     }
 }

@@ -11,7 +11,8 @@ public record RedisEndpoint(
 
     public RedisEndpoint {
         if (port < 1 || port > 65_535 ) {
-            throw new IllegalArgumentException("Redis host must be a hostname or IP address");
+            throw new IllegalArgumentException("Redis port must be between 1 and 65535");
+
         }
         host = validateHost(host);
     }
