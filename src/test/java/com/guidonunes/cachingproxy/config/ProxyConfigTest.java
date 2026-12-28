@@ -1,0 +1,25 @@
+package com.guidonunes.cachingproxy.config;
+
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+public class ProxyConfigTest {
+
+    @ParameterizedTest
+    @CsvSource({"3000, 60", "1, 1", "65535, 86400"})
+    void acceptValidSettings(int port, int ttlSeconds) {
+        ProxyConfig config = new ProxyConfig(port, ttlSeconds);
+
+        assertEquals(port, config.port());
+        assertEquals(ttlSeconds, config.ttlSeconds());
+    }
+
+    @ParameterizedTest
+    @CsvSource ({"0, 60", "65536, 60", "3000, 0", "3000, 86401"})
+    void rejectOutOfRangeSettings(int port, int ttlSeconds) {
+        assertThrows(IllegalArgumentException.class, () -> new ProxyConfig(port, ttlSeconds));
+    }
+}
