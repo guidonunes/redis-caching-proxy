@@ -1,5 +1,10 @@
 package com.guidonunes.cachingproxy.cli;
 
+import com.guidonunes.cachingproxy.config.ProxyConfig;
+import picocli.CommandLine;
+import picocli.CommandLine.Spec;
+import picocli.CommandLine.Model.CommandSpec;
+import picocli.CommandLine.Option;
 import picocli.CommandLine.Command;
 
 @Command(
@@ -9,8 +14,28 @@ import picocli.CommandLine.Command;
         version = "caching-proxy 0.1.0-SNAPSHOT"
 )
 public final class ProxyCommand implements Runnable {
+    @Option(names = "--port", paramLabel = "N", defaultValue = "3000",
+            description = "HTTP listening port. Default ${DEFAULT-VALUE}.")
+    private int port;
+
+    @Option(names = "--ttl", paramLabel = "N", defaultValue = "60",
+            description = "Maximum cache TTL in seconds. Default ${DEFAULT-VALUE}.")
+    private int ttlSeconds;
+
+    @Spec
+    private CommandSpec spec;
+
     @Override
     public void run() {
-        System.out.println("Caching Proxy");
+        try {
+            toConfig();
+        } catch (IllegalArgumentException error) {
+            throw new CommandLine.ParameterException(spec.commandLine(), error.getMessage(), error);
+        }
+        spec.commandLine().getOut().println("Caching Proxy");
+    }
+
+    ProxyConfig toConfig() {
+        return new ProxyConfig(port, ttlSeconds);
     }
 }
