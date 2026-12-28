@@ -14,6 +14,7 @@
         <junit.version>5.14.3</junit.version>
         <jedis.version>7.5.0</jedis.version>
         <jackson.version>2.21.10</jackson.version>
+        <picocli.version>4.7.7</picocli.version>
         <maven.compiler.plugin.version>3.15.0</maven.compiler.plugin.version>
         <maven.surefire.version>3.5.5</maven.surefire.version>
         <testcontainers.version>2.0.5</testcontainers.version>
@@ -59,6 +60,12 @@
             <artifactId>testcontainers</artifactId>
             <version>${testcontainers.version}</version>
             <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>info.picocli</groupId>
+            <artifactId>picocli</artifactId>
+            <version>${picocli.version}</version>
         </dependency>
     </dependencies>
 
