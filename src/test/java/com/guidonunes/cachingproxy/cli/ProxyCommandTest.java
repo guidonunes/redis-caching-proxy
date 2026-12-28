@@ -1,5 +1,6 @@
 package com.guidonunes.cachingproxy.cli;
 
+import com.guidonunes.cachingproxy.config.Origin;
 import com.guidonunes.cachingproxy.config.ProxyConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,21 +14,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class ProxyCommandTest {
+    private static final String ORIGIN_URL = "https://example.com";
+    private static final Origin ORIGIN = Origin.parse(ORIGIN_URL);
 
     @Test
     void usesDefaultsWhenOptionsAreOmitted() {
         ProxyCommand command = new ProxyCommand();
-        new CommandLine(command).parseArgs();
+        new CommandLine(command).parseArgs("--origin",  ORIGIN_URL);
 
-        assertEquals(new ProxyConfig(3000, 60), command.toConfig());
+        assertEquals(new ProxyConfig(3000, 60, ORIGIN), command.toConfig());
     }
 
     @Test
     void usesExplicitPortAndTtl() {
         ProxyCommand command = new ProxyCommand();
-        new CommandLine(command).parseArgs("--port", "8080","--ttl","120");
+        new CommandLine(command).parseArgs("--port", "8080","--ttl","120", "--origin", ORIGIN_URL);
 
-        assertEquals(new ProxyConfig(8080, 120), command.toConfig());
+        assertEquals(new ProxyConfig(8080, 120, ORIGIN), command.toConfig());
     }
 
     @ParameterizedTest
@@ -41,7 +44,7 @@ public class ProxyCommandTest {
         CommandLine cli = new CommandLine(new ProxyCommand())
                 .setErr(new PrintWriter(errors));
 
-        assertEquals(2, cli.execute(option, value));
+        assertEquals(2, cli.execute("--origin", ORIGIN_URL, option, value));
         assertTrue(errors.toString().contains(expectedError), errors::toString);
 
     }

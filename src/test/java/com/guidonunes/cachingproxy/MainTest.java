@@ -12,8 +12,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MainTest {
     @Test
-    void runsWithoutArguments() {
-        assertEquals(0, Main.commandLine().execute());
+    void runsWithValidOrigin() {
+        assertEquals(0, Main.commandLine().execute("--origin", "https://example.com"));
+    }
+
+    @Test
+    void rejectsMissingOrigin() {
+        StringWriter errors = new StringWriter();
+        var cli = Main.commandLine().setErr(new PrintWriter(errors));
+
+        assertEquals(2, cli.execute());
+        assertTrue(errors.toString().contains("Origin URL is required"), errors::toString);
+    }
+
+    @Test
+    void rejectsOriginWithPath() {
+        StringWriter errors = new StringWriter();
+        var cli = Main.commandLine().setErr(new PrintWriter(errors));
+
+        assertEquals(2, cli.execute("--origin", "https://example.com/products"));
+        assertTrue(errors.toString().contains("Origin path must be empty or /"), errors::toString);
     }
 
     @ParameterizedTest
