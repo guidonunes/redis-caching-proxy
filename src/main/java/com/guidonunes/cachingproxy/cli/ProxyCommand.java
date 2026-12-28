@@ -1,5 +1,6 @@
 package com.guidonunes.cachingproxy.cli;
 
+import com.guidonunes.cachingproxy.config.Origin;
 import com.guidonunes.cachingproxy.config.ProxyConfig;
 import picocli.CommandLine;
 import picocli.CommandLine.Spec;
@@ -22,6 +23,10 @@ public final class ProxyCommand implements Runnable {
             description = "Maximum cache TTL in seconds. Default ${DEFAULT-VALUE}.")
     private int ttlSeconds;
 
+    @Option(names = "--origin", paramLabel = "URL",
+            description = "Upstream HTTP(S) origin URL. Required for server mode.")
+    private String originUrl;
+
     @Spec
     private CommandSpec spec;
 
@@ -36,6 +41,6 @@ public final class ProxyCommand implements Runnable {
     }
 
     ProxyConfig toConfig() {
-        return new ProxyConfig(port, ttlSeconds);
+        return new ProxyConfig(port, ttlSeconds, Origin.parse(originUrl));
     }
 }
