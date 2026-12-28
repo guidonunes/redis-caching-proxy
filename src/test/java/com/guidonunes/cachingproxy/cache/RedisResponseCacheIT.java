@@ -23,20 +23,11 @@ class RedisResponseCacheIT {
 
     @Test
     void roundTripsSnapshotWithPositiveTtl() throws InterruptedException {
-        try (GenericContainer<?> redis = new GenericContainer<>(REDIS_IMAGE)
-                .withExposedPorts(REDIS_PORT)
-                .withStartupTimeout(Duration.ofSeconds(30))) {
+        try (GenericContainer<?> redis = newRedisContainer()) {
             redis.start();
 
-            var clientConfig = DefaultJedisClientConfig.builder()
-                    .connectionTimeoutMillis(500)
-                    .socketTimeoutMillis(500)
-                    .build();
 
-            try (RedisClient client = RedisClient.builder()
-                    .hostAndPort(redis.getHost(), redis.getMappedPort(REDIS_PORT))
-                    .clientConfig(clientConfig)
-                    .build()) {
+            try (RedisClient client = newRedisClient(redis)) {
                 ResponseCache cache = new RedisResponseCache(client, new ResponseCodec());
                 String key = "caching-proxy:lab:it:round-trip";
                 long ttlSeconds = 60;
@@ -80,6 +71,45 @@ class RedisResponseCacheIT {
                 assertEquals(-2L, client.ttl(expiringKey), "The expired key should be gone from Redis");
             }
         }
+    }
+
+    @Test
+    void closesClientPoolWhileRedisIsStillRunning() {
+        try (GenericContainer<?> redis = newRedisContainer()) {
+            redis.start();
+
+            RedisClient client = newRedisClient(redis);
+            var pool = client.getPool();
+
+            try (client) {
+                assertEquals("PONG", client.ping());
+                assertTrue(pool.getNumIdle() > 0, "PING should leave an idle connection");
+            }
+
+            assertTrue(pool.isClosed(), "Closing the client should close its pool");
+            assertEquals(0, pool.getNumIdle(), "The closed pool should release idle connections");
+
+            try (RedisClient probe = newRedisClient(redis)) {
+                assertEquals("PONG", probe.ping());
+            }
+        }
+    }
+
+    private static GenericContainer<?> newRedisContainer() {
+        return new GenericContainer<>(REDIS_IMAGE)
+                .withExposedPorts(REDIS_PORT)
+                .withStartupTimeout(Duration.ofSeconds(30));
+    }
+
+    private static RedisClient newRedisClient(GenericContainer<?> redis) {
+        var clientConfig = DefaultJedisClientConfig.builder()
+                .connectionTimeoutMillis(500)
+                .socketTimeoutMillis(500)
+                .build();
+        return RedisClient.builder()
+                .hostAndPort(redis.getHost(), redis.getMappedPort(REDIS_PORT))
+                .clientConfig(clientConfig)
+                .build();
     }
 }
 
