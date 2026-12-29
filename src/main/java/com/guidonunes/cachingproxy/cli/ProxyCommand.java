@@ -9,13 +9,15 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Command;
 
+import java.util.concurrent.Callable;
+
 @Command(
         name = "caching-proxy",
         description = "Cache HTTP responses from a configured origin.",
         mixinStandardHelpOptions = true,
         version = "caching-proxy 0.1.0-SNAPSHOT"
 )
-public final class ProxyCommand implements Runnable {
+public final class ProxyCommand implements Callable<Integer> {
     @Option(names = "--port", paramLabel = "N", defaultValue = "3000",
             description = "HTTP listening port. Default ${DEFAULT-VALUE}.")
     private int port;
@@ -40,22 +42,39 @@ public final class ProxyCommand implements Runnable {
             description = "HTTP bind address. Default ${DEFAULT-VALUE}.")
     private String bindAddress;
 
+    @Option(names = "--clear-cache", description = "Run cache maintenance and exit.")
+    private boolean clearCache;
+
+
     @Spec
     private CommandSpec spec;
 
     @Override
-    public void run() {
+    public Integer call() {
         try {
+            if (clearCache) {
+                return runClearCache();
+            }
             toConfig();
         } catch (IllegalArgumentException error) {
             throw new CommandLine.ParameterException(spec.commandLine(), error.getMessage(), error);
         }
         spec.commandLine().getOut().println("Caching Proxy");
+        return 0;
+    }
+
+    private int runClearCache() {
+        toRedisEndpoint();
+        spec.commandLine().getErr().println("Cache clearing is unavailable in this version.");
+        return 1;
     }
 
     ProxyConfig toConfig() {
         Origin origin = Origin.parse(originUrl);
-        RedisEndpoint redisEndpoint = new RedisEndpoint(redisHost, redisPort);
-        return new ProxyConfig(port, ttlSeconds, origin, redisEndpoint, bindAddress);
+        return new ProxyConfig(port, ttlSeconds, origin, toRedisEndpoint(), bindAddress);
+    }
+
+    private RedisEndpoint toRedisEndpoint() {
+        return new RedisEndpoint(redisHost, redisPort);
     }
 }
