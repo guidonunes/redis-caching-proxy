@@ -85,4 +85,21 @@ public class ProxyCommandTest {
         assertTrue(errors.toString().contains(expectedError), errors::toString);
 
     }
+
+    @ParameterizedTest
+    @CsvSource({
+            "--origin, https://example.com",
+            "--port, 3000",
+            "--bind, 127.0.0.1",
+            "--ttl, 60"
+    })
+    void rejectsServerOnlyOptionsInClearMode(String option, String value) {
+        StringWriter errors = new StringWriter();
+        CommandLine cli = new CommandLine(new ProxyCommand())
+                .setErr(new PrintWriter(errors));
+
+        assertEquals(2, cli.execute("--clear-cache", option, value));
+        assertTrue(errors.toString().contains("--clear-cache cannot be used with " + option),
+                errors::toString);
+    }
 }
