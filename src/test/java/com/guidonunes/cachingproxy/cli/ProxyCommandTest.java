@@ -41,6 +41,30 @@ public class ProxyCommandTest {
                 command.toConfig());
     }
 
+    @Test
+    void reportsCacheClearingUnavailableWithoutOrigin() {
+        StringWriter output = new StringWriter();
+        StringWriter errors = new StringWriter();
+        CommandLine cli = new CommandLine(new ProxyCommand())
+                .setOut(new PrintWriter(output))
+                .setErr(new PrintWriter(errors));
+
+        assertEquals(1, cli.execute("--clear-cache", "--redis-host", "cache.example",
+                "--redis-port", "6380"));
+        assertEquals("", output.toString());
+        assertTrue(errors.toString().contains("Cache clearing is unavailable"), errors::toString);
+    }
+
+    @Test
+    void rejectsInvalidRedisPortInClearMode() {
+        StringWriter errors = new StringWriter();
+        CommandLine cli = new CommandLine(new ProxyCommand())
+                .setErr(new PrintWriter(errors));
+
+        assertEquals(2, cli.execute("--clear-cache", "--redis-port", "0"));
+        assertTrue(errors.toString().contains("Redis port must be between"), errors::toString);
+    }
+
     @ParameterizedTest
     @CsvSource({
             "--port, 65536, Port must be between",
