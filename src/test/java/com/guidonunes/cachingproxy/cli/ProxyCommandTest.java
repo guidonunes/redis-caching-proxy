@@ -102,4 +102,21 @@ public class ProxyCommandTest {
         assertTrue(errors.toString().contains("--clear-cache cannot be used with " + option),
                 errors::toString);
     }
+
+    @ParameterizedTest
+    @CsvSource({"1, 1", "65535, 86400"})
+    void acceptsNumericBoundaries(int port, int ttlSeconds) {
+        ProxyCommand command = new ProxyCommand();
+        new CommandLine(command).parseArgs(
+                "--origin", ORIGIN_URL,
+                "--port", Integer.toString(port),
+                "--ttl", Integer.toString(ttlSeconds),
+                "--redis-port", Integer.toString(port));
+
+        ProxyConfig config = command.toConfig();
+
+        assertEquals(port, config.port());
+        assertEquals(ttlSeconds, config.ttlSeconds());
+        assertEquals(port, config.redisEndpoint().port());
+    }
 }

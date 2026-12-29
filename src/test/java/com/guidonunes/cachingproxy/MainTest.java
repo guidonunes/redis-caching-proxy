@@ -46,4 +46,22 @@ class MainTest {
         assertEquals(0, cli.execute(flag));
         assertTrue(output.toString().contains(expectedText), output::toString);
     }
+
+    @ParameterizedTest
+    @CsvSource({
+            "--help, Usage: caching-proxy",
+            "--version, caching-proxy 0.1.0-SNAPSHOT"
+    })
+    void printsRequestedInformationBeforeDispatch(String flag, String expectedText) {
+        StringWriter output = new StringWriter();
+        StringWriter errors = new StringWriter();
+        var cli = Main.commandLine()
+                .setOut(new PrintWriter(output))
+                .setErr(new PrintWriter(errors));
+
+        assertEquals(0, cli.execute("--clear-cache", "--port", "3000", flag));
+        assertTrue(output.toString().contains(expectedText), output::toString);
+        assertEquals("", errors.toString());
+    }
+
 }
