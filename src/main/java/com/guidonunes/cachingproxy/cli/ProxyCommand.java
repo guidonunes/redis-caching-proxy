@@ -9,6 +9,7 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Command;
 
+import java.util.List;
 import java.util.concurrent.Callable;
 
 @Command(
@@ -64,6 +65,13 @@ public final class ProxyCommand implements Callable<Integer> {
     }
 
     private int runClearCache() {
+        CommandLine.ParseResult parsed = spec.commandLine().getParseResult();
+        for (String option : List.of("--origin", "--port", "--bind", "--ttl")) {
+            if (parsed.hasMatchedOption(option)) {
+                throw new IllegalArgumentException("--clear-cache cannot be used with " + option);
+            }
+        }
+
         toRedisEndpoint();
         spec.commandLine().getErr().println("Cache clearing is unavailable in this version.");
         return 1;
