@@ -24,7 +24,7 @@ public class ProxyCommandTest {
         new CommandLine(command).parseArgs("--origin", ORIGIN_URL);
 
         assertEquals(
-                new ProxyConfig(3000, 60, ORIGIN, new RedisEndpoint("localhost", 6379)),
+                new ProxyConfig(3000, 60, ORIGIN, new RedisEndpoint("localhost", 6379), "127.0.0.1"),
                 command.toConfig());
     }
 
@@ -34,10 +34,10 @@ public class ProxyCommandTest {
         new CommandLine(command).parseArgs(
                 "--origin", ORIGIN_URL,
                 "--port", "8080", "--ttl", "120",
-                "--redis-host", "cache.example", "--redis-port", "6380");
+                "--redis-host", "cache.example", "--redis-port", "6380", "--bind", "0.0.0.0");
 
         assertEquals(
-                new ProxyConfig(8080, 120, ORIGIN, new RedisEndpoint("cache.example", 6380)),
+                new ProxyConfig(8080, 120, ORIGIN, new RedisEndpoint("cache.example", 6380), "0.0.0.0"),
                 command.toConfig());
     }
 
@@ -47,7 +47,10 @@ public class ProxyCommandTest {
             "--ttl, 0, TTL must be between",
             "--ttl, abc, --ttl",
             "--redis-host, localhost:6380, Redis host must be a hostname or IP address",
-            "--redis-port, 65536, Redis port must be between"
+            "--redis-port, 65536, Redis port must be between",
+            "--bind, '', Bind address is required",
+            "--bind, 127.0.0.1:8080, Bind address must be a hostname or IP address"
+
     })
     void reportsInvalidOptions(String option, String value, String expectedError) {
         StringWriter errors = new StringWriter();

@@ -36,6 +36,10 @@ public final class ProxyCommand implements Runnable {
             description = "Redis port. Default ${DEFAULT-VALUE}.")
     private int redisPort;
 
+    @Option(names = "--bind", paramLabel = "ADDRESS", defaultValue = "127.0.0.1",
+            description = "HTTP bind address. Default ${DEFAULT-VALUE}.")
+    private String bindAddress;
+
     @Spec
     private CommandSpec spec;
 
@@ -52,6 +56,6 @@ public final class ProxyCommand implements Runnable {
     ProxyConfig toConfig() {
         Origin origin = Origin.parse(originUrl);
         RedisEndpoint redisEndpoint = new RedisEndpoint(redisHost, redisPort);
-        return new ProxyConfig(port, ttlSeconds, origin, redisEndpoint);
+        return new ProxyConfig(port, ttlSeconds, origin, redisEndpoint, bindAddress);
     }
 }

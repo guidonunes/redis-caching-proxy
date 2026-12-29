@@ -4,7 +4,8 @@ public record ProxyConfig (
         int port,
         int ttlSeconds,
         Origin origin,
-        RedisEndpoint redisEndpoint
+        RedisEndpoint redisEndpoint,
+        String bindAddress
 ) {
     private static final int MAX_PORT = 65_535;
     private static final int MAX_TTL_SECONDS = 86_400;
@@ -23,5 +24,6 @@ public record ProxyConfig (
         if (redisEndpoint == null) {
             throw new IllegalArgumentException("Redis endpoint is required");
         }
+        bindAddress = HostAddress.validate(bindAddress, "Bind address");
     }
 }

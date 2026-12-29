@@ -14,7 +14,7 @@ public record RedisEndpoint(
             throw new IllegalArgumentException("Redis port must be between 1 and 65535");
 
         }
-        host = validateHost(host);
+        host = HostAddress.validate(host, "Redis host");
     }
 
     private static String validateHost(String host) {
