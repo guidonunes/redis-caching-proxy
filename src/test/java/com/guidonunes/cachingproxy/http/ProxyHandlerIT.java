@@ -1,7 +1,6 @@
 package com.guidonunes.cachingproxy.http;
 
 import com.guidonunes.cachingproxy.ProxyApplication;
-import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
