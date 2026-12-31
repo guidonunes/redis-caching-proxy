@@ -1,5 +1,6 @@
 package com.guidonunes.cachingproxy;
 
+import com.guidonunes.cachingproxy.config.ProxyConfig;
 import com.guidonunes.cachingproxy.http.ProxyHandler;
 import com.sun.net.httpserver.HttpServer;
 
@@ -38,6 +39,17 @@ public final class ProxyApplication implements AutoCloseable {
             stop(server, workers);
             throw failure;
         }
+    }
+
+    public static InetSocketAddress startForProcess(ProxyConfig config) throws IOException {
+        ProxyApplication app = start(config.bindAddress(), config.port());
+        try {
+            Runtime.getRuntime().addShutdownHook(new Thread(app::close, "proxy-shutdown"));
+        } catch (RuntimeException failure) {
+            app.close();
+            throw failure;
+        }
+        return app.address();
     }
 
     public InetSocketAddress address() {

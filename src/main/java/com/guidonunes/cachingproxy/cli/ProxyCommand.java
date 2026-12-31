@@ -8,6 +8,11 @@ import picocli.CommandLine.Spec;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Command;
+import com.guidonunes.cachingproxy.ProxyApplication;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+
 
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -52,16 +57,28 @@ public final class ProxyCommand implements Callable<Integer> {
 
     @Override
     public Integer call() {
+        ProxyConfig config;
         try {
             if (clearCache) {
                 return runClearCache();
             }
-            toConfig();
+            config = toConfig();
         } catch (IllegalArgumentException error) {
             throw new CommandLine.ParameterException(spec.commandLine(), error.getMessage(), error);
         }
-        spec.commandLine().getOut().println("Caching Proxy");
-        return 0;
+
+        try {
+            InetSocketAddress address = ProxyApplication.startForProcess(config);
+            var output = spec.commandLine().getOut();
+            output.printf("Listening on %s port %d%n", address.getHostString(), address.getPort());
+            output.flush();
+            return 0;
+        } catch (IOException error) {
+            spec.commandLine().getErr().printf(
+                    "Could not start HTTP listener on %s port %d. %s%n",
+                    config.bindAddress(), config.port(), error.getMessage());
+            return 1;
+        }
     }
 
     private int runClearCache() {
