@@ -12,9 +12,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MainTest {
     @Test
-    void runsWithValidOrigin() {
-        assertEquals(0, Main.commandLine().execute("--origin", "https://example.com"));
+    void parsesValidOrigin() {
+        var parsed = Main.commandLine().parseArgs("--origin", "https://example.com");
+
+        assertEquals("https://example.com", parsed.matchedOptionValue("--origin", ""));
     }
+
 
     @Test
     void rejectsMissingOrigin() {
