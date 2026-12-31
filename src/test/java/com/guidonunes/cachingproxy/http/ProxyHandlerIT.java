@@ -1,10 +1,10 @@
 package com.guidonunes.cachingproxy.http;
 
+import com.guidonunes.cachingproxy.ProxyApplication;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -16,12 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ProxyHandlerIT {
     @Test
     void returnsFixedResponseToLocalGet() throws IOException, InterruptedException {
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 16);
-        try {
-            server.createContext("/", new ProxyHandler());
-            server.start();
-
-            URI uri = URI.create("http://127.0.0.1:" + server.getAddress().getPort()
+        try (ProxyApplication app = ProxyApplication.start("127.0.0.1", 0)) {
+            URI uri = URI.create("http://127.0.0.1:" + app.address().getPort()
                     + "/products/1");
             HttpRequest request = HttpRequest.newBuilder(uri)
                     .timeout(Duration.ofSeconds(3))
@@ -40,8 +36,7 @@ class ProxyHandlerIT {
                         response.headers().firstValue("Content-Type").orElseThrow());
                 assertEquals("Caching Proxy\n", response.body());
             }
-        } finally {
-            server.stop(0);
         }
     }
 }
+
